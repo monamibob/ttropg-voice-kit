@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Voice recording kit</title>
+<style>
+:root{color-scheme:dark;--bg:#1b1d1c;--panel:#262a28;--line:#3b423e;--text:#ece9df;--dim:#a9b0a6;--gold:#e3b04b;--red:#e2574c;--green:#7fbf7a;--amber:#e8973a}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif}
+h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:600;line-height:1.2;margin:0 0 .5em}
+h1{font-size:2rem}h2{font-size:1.35rem}
+p{margin:0 0 .9em}
+a{color:var(--gold)}
+header{border-bottom:1px solid var(--line);padding:.7rem 1.2rem;display:flex;gap:.4rem 1.4rem;align-items:center;flex-wrap:wrap}
+header strong{font-family:Georgia,serif;font-size:1.1rem}
+nav{display:flex;gap:.3rem;flex-wrap:wrap}
+nav button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--dim);padding:.4rem .7rem}
+nav button[aria-current=step]{color:var(--text);border-color:var(--gold)}
+#saved{margin-left:auto;color:var(--dim);font-size:.9rem}
+#reset{font-size:.9rem;padding:.3rem .8rem;background:none}
+main{max-width:1080px;margin:0 auto;padding:1.8rem 1.2rem 4rem}
+.narrow{max-width:700px}
+button{font:inherit;color:var(--text);background:#343a37;border:1px solid var(--line);border-radius:6px;padding:.5rem 1rem;cursor:pointer}
+button:hover:not(:disabled){filter:brightness(1.15)}
+button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--gold);border-color:var(--gold);color:#221a06;font-weight:600;padding:.7rem 1.4rem}
+button.link{background:none;border:0;color:var(--gold);text-decoration:underline;padding:.3rem 0}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:1.2rem 1.3rem;margin-bottom:1rem}
+.box.off{opacity:.5}
+label{display:block;margin-bottom:1rem}
+label>span{display:block;margin-bottom:.25rem}
+small,.dim{color:var(--dim)}small{font-size:.9rem}
+input[type=text],textarea,select{width:100%;font:inherit;color:var(--text);background:#171918;border:1px solid #566059;border-radius:6px;padding:.55rem .7rem}
+.check{display:flex;gap:.6rem;align-items:flex-start}
+.check input{margin-top:.35rem;width:1.1rem;height:1.1rem;flex:none;accent-color:var(--gold)}
+.check>span{margin:0}
+.row{display:flex;gap:.7rem;flex-wrap:wrap;align-items:center}
+.meter{position:relative;height:18px;background:#111312;border-radius:9px;overflow:hidden;margin:.7rem 0 .3rem}
+.meter i{position:absolute;inset:0;transform-origin:left;transform:scaleX(0);background:var(--green)}
+.meter i.hot{background:var(--red)}
+.verdict{margin:.7rem 0 0;min-height:1.5em}
+.good{color:var(--green)}.warn{color:var(--amber)}.bad{color:#ff8a7f}
+#rec{display:grid;grid-template-columns:250px 1fr;gap:1.6rem;align-items:start}
+#list{max-height:calc(100vh - 130px);overflow:auto;position:sticky;top:1rem}
+#list h3{font-size:.95rem;color:var(--dim);font-weight:600;margin:1rem .6rem .3rem}
+#list h3:first-child{margin-top:0}
+#list button{display:flex;justify-content:space-between;gap:.5rem;width:100%;text-align:left;background:none;border:0;border-radius:5px;padding:.3rem .6rem}
+#list button[aria-current=true]{background:#3a403c}
+#list .n{color:var(--dim);font-variant-numeric:tabular-nums}
+#list .full .n{color:var(--green)}
+#card{padding:1.6rem 1.8rem}
+#card h1{margin-bottom:.2em}
+.say{font-family:Georgia,serif;font-size:1.45rem;line-height:1.4;margin:.2em 0 .6em}
+#free{margin:1rem 0 .6rem}
+#ideas{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.4rem}
+#more{display:block;margin-top:1.2rem}
+#ideas button{font-size:.88rem;padding:.2rem .6rem;color:var(--dim);background:none}
+#ideas button[aria-pressed=true]{color:var(--text);border-color:var(--gold)}
+.nudge{border-top:1px solid var(--line);margin-top:1.1rem;padding-top:1rem}
+#status{font-size:1.25rem;font-weight:600;min-height:1.6em;margin:.3rem 0}
+#status.live{color:#ff8a7f}
+.time{position:relative;height:30px;background:#111312;border-radius:6px;overflow:hidden;margin:.5rem 0}
+.time i{position:absolute;inset:0;transform-origin:left;transform:scaleX(0);background:var(--green)}
+.time i.over{background:var(--amber)}
+.time b{position:absolute;left:66.66%;top:0;bottom:0;border-left:2px solid var(--text);padding:.15rem .5rem;font-weight:400;font-size:.88rem}
+.btns{min-height:3.4rem;margin-top:.9rem}
+#go{min-width:12rem}
+kbd{font:inherit;font-size:.82rem;border:1px solid currentColor;border-radius:4px;padding:0 .4em;margin-left:.5em;opacity:.8}
+#takes{list-style:none;padding:0;margin:1rem 0 0;display:flex;flex-wrap:wrap;gap:.5rem}
+#takes li{display:flex;align-items:center;background:#1c1f1d;border:1px solid var(--line);border-radius:6px;padding-left:.7rem;font-size:.92rem}
+#takes button{background:none;border:0;padding:.35rem .6rem;color:var(--gold)}
+#takes .warn{margin-left:.5rem}
+table{border-collapse:collapse;width:100%}td{padding:.25rem .5rem .25rem 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right}
+#toast{position:fixed;left:50%;bottom:1.5rem;transform:translateX(-50%);background:#f0ead9;color:#222;border-radius:6px;padding:.6rem 1rem;display:flex;gap:.8rem;align-items:center;max-width:92vw}
+#toast button{background:none;border:0;color:#7a4c00;text-decoration:underline;padding:0}
+@media(max-width:760px){#rec{grid-template-columns:1fr}#list{position:static;max-height:230px;order:2}#card{padding:1.1rem}#saved{margin-left:0}}
+</style>
+</head>
+<body>
+<header>
+  <strong>Voice recording kit</strong>
+  <nav aria-label="Steps">
+    <button data-go="about">1. About you</button>
+    <button data-go="mic">2. Microphone</button>
+    <button data-go="record">3. Record</button>
+    <button data-go="finish">4. Send</button>
+  </nav>
+  <span id="saved" role="status"></span>
+  <button id="reset">Start over</button>
+</header>
+<main>
+
+<section id="p-about" class="narrow" hidden>
+  <h1>Lend your voice to a hero</h1>
+  <p>You'll record short shouts, grunts and lines, and the game plays them in battle. This page takes you through them one at a time. You need a computer, a microphone and a quiet room, but no experience.</p>
+  <p>The main part takes 20 to 30 minutes. Everything you keep is saved in this browser, on this computer, so you can stop and come back another day. Nobody hears it until you send it.</p>
+  <div class="box">
+    <label><span>Your name</span><input type="text" id="f-name" autocomplete="name"></label>
+    <label><span>How should the game credit you?</span><input type="text" id="f-credit"><small>Your name, a nickname, or "no credit".</small></label>
+    <label><span>Who is your hero?</span><input type="text" id="f-hero"><small>A character we gave you: just their name. Otherwise, who they are and how they sound, like "grumpy old dwarf, deep and slow".</small></label>
+    <label class="check"><input type="checkbox" id="f-named"><span>This is a specific character I was given</span></label>
+    <p id="heroTip" class="dim"></p>
+    <label class="check"><input type="checkbox" id="f-ok"><span>I agree that these recordings can be used in the game</span></label>
+    <button class="main" id="aboutNext">Next: microphone</button>
+    <p class="verdict bad" id="aboutMsg" role="alert"></p>
+  </div>
+</section>
+
+<section id="p-mic" class="narrow" hidden>
+  <h1>Set up your microphone</h1>
+  <div class="box">
+    <h2>Pick your microphone</h2>
+    <p>Use the best one you own. Your browser will ask for permission: choose Allow.</p>
+    <button class="main" id="micOn">Turn on my microphone</button>
+    <div id="micLive" hidden>
+      <label><span>Microphone</span><select id="micSel"></select></label>
+      <div class="meter"><i class="lvl"></i></div>
+      <small>Talk normally. The bar should move.</small>
+    </div>
+    <p class="verdict" id="micMsg" role="status"></p>
+  </div>
+  <div class="box need-mic">
+    <h2>Check the room</h2>
+    <p>A small room with soft things in it, like a bedroom, sounds best. Turn off the TV, music and fans, and close the window. Then press the button and stay silent for 3 seconds.</p>
+    <button id="roomBtn">Listen to my room</button>
+    <p class="verdict" id="roomMsg" role="status"></p>
+  </div>
+  <div class="box need-mic">
+    <h2>Try your loudest shout</h2>
+    <p>Keep the microphone a hand's width from your mouth and a little to the side. With a headset, bend the arm down to your chin. Press the button and give your loudest battle cry within 4 seconds.</p>
+    <button id="loudBtn">Test my shout</button>
+    <p class="verdict" id="loudMsg" role="status"></p>
+  </div>
+  <button class="main" id="micNext" disabled>Start recording</button>
+  <p class="dim" id="micNextMsg"></p>
+</section>
+
+<section id="p-record" hidden>
+  <div id="rec">
+    <div id="list" aria-label="Sounds"></div>
+    <div id="card" class="box">
+      <h1 id="cTitle"></h1>
+      <p id="cWhen"></p>
+      <small id="cLabel"></small>
+      <p class="say" id="cLine"></p>
+      <button id="other">Another idea<kbd>L</kbd></button>
+      <p id="free">These are only ideas. <strong>Say anything you like, as long as it fits the moment.</strong> It's better when every actor says something different, but reading them out is fine too.</p>
+      <p class="dim" id="cRules"></p>
+      <div class="nudge">
+        <span id="cCount" class="dim"></span>
+        <p id="status" role="status"></p>
+        <div class="time"><i id="timeBar"></i><b id="timeMax"></b></div>
+        <div class="meter"><i class="lvl"></i></div>
+        <p class="verdict" id="takeMsg" role="status"></p>
+        <div class="row btns">
+          <button class="main" id="go"></button>
+          <button id="redo">Redo<kbd>R</kbd></button>
+          <button id="again">Hear it again<kbd>P</kbd></button>
+          <button id="extra">Record one more</button>
+          <button id="next">Next sound</button>
+        </div>
+      </div>
+      <ul id="takes" aria-label="Takes you kept"></ul>
+      <small id="more">More ideas</small>
+      <div id="ideas" aria-label="More ideas"></div>
+    </div>
+  </div>
+</section>
+
+<section id="p-finish" class="narrow" hidden>
+  <h1>Send your recordings</h1>
+  <p id="finSum"></p>
+  <div class="box" id="finMissing" hidden>
+    <h2>Still to record</h2>
+    <table><tbody id="finTable"></tbody></table>
+    <p style="margin:.9em 0 0">You can send what you have now and do the rest later.</p>
+  </div>
+  <div class="box">
+    <h2>Make the file</h2>
+    <label><span>Anything we should know? (optional)</span><textarea id="f-note" rows="2"></textarea></label>
+    <button class="main" id="zipBtn">Make my zip file</button>
+    <p class="verdict" id="zipMsg" role="status"></p>
+    <div id="zipOut"></div>
+  </div>
+</section>
+</main>
+<div id="toast" role="status" hidden></div>
+
+<script>
+"use strict";
+const LINES = /*LINES*/[
+{"id": "combat_start", "group": 1, "dir": "1 - Must record", "title": "A fight begins", "when": "a fight begins", "takes": 5, "max": 2.0, "len": "under 2 s", "say": "\"Here they come!\", \"Weapons up!\", \"Let's do this.\"", "read": ["Here they come!", "Stay close to me!", "Weapons up!", "We've got company!", "Everyone, get ready!", "Hold your ground!", "Then we fight.", "Let's get this over with.", "Watch each other's backs!", "On your feet, all of you!", "So it begins.", "I knew it was too quiet.", "Spread out!", "Ready yourselves!", "No turning back now!", "They've seen us!", "Stand together!", "Look alive!", "Here we go again.", "Steady... steady... now!"]},
+{"id": "victory", "group": 1, "dir": "1 - Must record", "title": "Victory", "when": "the fight is won", "takes": 5, "max": 2.5, "len": "under 2.5 s", "say": "\"We did it!\", \"Is that all?\", \"Ha! Too easy.\"", "read": ["That's the last of them.", "We're still standing.", "Is everyone all right?", "It's over. Catch your breath.", "We did it!", "They won't be back.", "That was too close.", "Well fought, all of you.", "And that is that.", "Is that everyone?", "We live another day.", "I need to sit down.", "Nothing to it.", "Check them for coin.", "They fought hard. We fought harder.", "Let's not do that again.", "Quiet at last.", "Victory is ours!"]},
+{"id": "kill", "group": 1, "dir": "1 - Must record", "title": "Enemy defeated", "when": "your hero defeats an enemy", "takes": 5, "max": 2.0, "len": "under 2 s", "say": "\"Stay down.\", \"Next!\", \"That's one.\"", "read": ["Stay down.", "That's one.", "Next!", "One less to worry about.", "You should have run.", "It's done.", "You brought this on yourself.", "Who else?", "Down you go.", "And stay there.", "Rest now.", "That's settled.", "Another one down!", "Finished.", "You had your chance.", "No more from you.", "So much for that one."]},
+{"id": "crit", "group": 1, "dir": "1 - Must record", "title": "Great hit", "when": "your hero lands a great hit", "takes": 5, "max": 1.5, "len": "under 1.5 s", "say": "\"Ha! Got you!\", \"Take that!\", \"Yes!\"", "read": ["Got you!", "Right where it hurts!", "Take that!", "Felt that, didn't you?", "There it is!", "Now you're bleeding!", "That's how it's done!", "Yes!", "Oh, that was a good one!", "Straight through!", "Perfect!", "Remember that one!", "How's that?", "Look at that!", "Down to the bone!", "Ha! Yes!"]},
+{"id": "healed", "group": 1, "dir": "1 - Must record", "title": "Getting healed", "when": "someone heals your hero", "takes": 3, "max": 1.5, "len": "under 1.5 s", "say": "\"Ahh, better.\", \"Thank you!\", a relieved sigh", "read": ["Ahh... better.", "Thank you. I needed that.", "I can breathe again.", "(a long, relieved sigh)", "That's good. Keep going.", "I owe you one.", "Oh, that's warm.", "The pain's gone.", "Good as new.", "Back in the fight!", "Bless you.", "That'll do nicely.", "I thought I was done for."]},
+{"id": "ally_down", "group": 1, "dir": "1 - Must record", "title": "Teammate falls", "when": "a teammate falls", "takes": 3, "max": 2.0, "len": "under 2 s", "say": "\"No! Get up!\", \"We've got one down!\", \"Hold on, I'm coming!\"", "read": ["No! Get up!", "They're down! Help them!", "Hold on, I'm coming!", "Stay with us!", "Somebody get to them!", "Don't you dare die here!", "We've lost one! Quickly!", "No, no, no!", "Cover them!", "They need help, now!", "Get up! Please, get up!", "You'll pay for that!", "I won't leave you!"]},
+{"id": "cast", "group": 1, "dir": "1 - Must record", "title": "Casting a spell", "when": "your hero casts a spell", "takes": 5, "max": 1.5, "len": "under 1.5 s", "say": "\"Hear me!\", \"Now!\", \"By the old powers!\", or a sharp focused breath", "read": ["Hear me!", "By the old powers!", "Now!", "Let it be done!", "Come forth!", "(a sharp, focused breath)", "Feel this!", "I call on you!", "Behold!", "Power, answer me!", "Watch closely.", "It is spoken!", "By my will!", "This ends here!", "Rise!", "(a low hum, then a shout)"]},
+{"id": "low_hp", "group": 1, "dir": "1 - Must record", "title": "Badly hurt", "when": "your hero is badly hurt", "takes": 3, "max": 2.0, "len": "under 2 s", "say": "\"I can't take much more!\", \"I need help!\", \"That one hurt...\"", "read": ["I can't take much more!", "I need help over here!", "I'm bleeding badly...", "Not much left in me...", "Still... standing...", "Someone, please!", "Everything's spinning...", "One more hit and I'm gone.", "I'm hurt. I'm really hurt.", "That's a lot of blood.", "I won't fall here.", "A little healing? Anyone?", "Can't... keep this up..."]},
+{"id": "unarmed", "group": 1, "dir": "1 - Must record", "title": "Punch or kick", "when": "your hero punches or kicks", "takes": 4, "max": 1.0, "len": "under 1 s", "say": "shout the move: \"Punch!\", \"Kick!\", \"Take this!\"", "read": ["Punch!", "Kick!", "Take this!", "Have some knuckles!", "Bare hands, then!", "Eat this!", "Right in the jaw!", "Knee!", "Elbow!", "Smack!", "Up close, then!", "Fist first!", "Boot to you!"]},
+{"id": "attack", "group": 1, "dir": "1 - Must record", "title": "Attack", "when": "your hero swings or shoots. Heard the most", "takes": 10, "max": 1.0, "len": "under 1 s", "say": "no words: \"hah!\", \"hup!\", \"hngh!\", a sharp breath out", "read": ["Hah!", "Hup!", "Hngh!", "Rrah!", "(a sharp breath out)", "Hyah!", "Tsah!", "Huh!", "Yah!", "Grrah!", "(a hard grunt through your teeth)", "Haaah!", "Hoh!", "Khah!", "Hrah!", "Ha!", "Yaah!", "(a quick, hard breath in and out)", "Hrrgh!", "Dah!"]},
+{"id": "hurt", "group": 1, "dir": "1 - Must record", "title": "Getting hit", "when": "your hero gets hit but stays standing", "takes": 10, "max": 1.0, "len": "under 1 s", "say": "no words: \"oof\", \"agh\", a gasp, a pained growl. Mix small hits and big ones", "read": ["Oof!", "Agh!", "(a sharp gasp)", "Ngh!", "Ow!", "(a pained growl)", "Urgh!", "(a hiss through your teeth)", "Gah!", "(the air knocked out of you)", "Aagh!", "Hnnf!", "Ah!", "Mmph!", "Argh!", "Ooh...", "(a short, angry grunt)", "Tch! Ow!", "(a wince, breath sucked in)", "Nngh... ah!"]},
+{"id": "death", "group": 1, "dir": "1 - Must record", "title": "Falling in battle", "when": "your hero falls in battle (knocked out, not gone forever)", "takes": 4, "max": 2.0, "len": "1-2 s", "say": "a falling cry, a choked \"no...\", \"not... yet...\" Your biggest line: record it last", "read": ["No... not here...", "(a long falling cry)", "Not... yet...", "(a choked gasp, then nothing)", "I can't... get up...", "Aaagh... no...", "It's... so cold...", "Go on... without me...", "(a groan that fades away)", "I'm... sorry...", "Everything's... dark...", "(one last rattling breath)", "Tell them... I tried..."]},
+{"id": "miss", "group": 2, "dir": "2 - Extra lines", "title": "Miss", "when": "your hero's attack misses", "takes": 4, "max": 1.0, "len": "under 1 s", "say": "\"Blast!\", \"Hold still!\", an annoyed \"tch\"", "read": ["Blast!", "Hold still!", "(an annoyed \"tch\")", "Missed!", "Come on!", "So close!", "Not even close.", "Stop moving!", "Argh, no!", "Curses!", "Next time.", "How?", "Slippery one!", "(a frustrated growl)"]},
+{"id": "fumble", "group": 2, "dir": "2 - Extra lines", "title": "Fumble", "when": "your hero's attack goes badly wrong", "takes": 3, "max": 1.5, "len": "under 1.5 s", "say": "\"Oops.\", \"Nobody saw that.\", \"Well, that was embarrassing.\"", "read": ["Oh, that went badly.", "Nobody saw that.", "What was that?", "My foot slipped!", "Not my best.", "That was meant to work.", "Pretend I didn't do that.", "Oh dear.", "Ow. My own fault.", "Let me try that again.", "Well. That's embarrassing.", "Whoops."]},
+{"id": "dodge", "group": 2, "dir": "2 - Extra lines", "title": "Dodge", "when": "an enemy misses your hero", "takes": 4, "max": 1.0, "len": "under 1 s", "say": "\"Too slow!\", \"Missed me!\", a startled yelp", "read": ["Too slow!", "Missed me!", "Nice try!", "(a startled yelp)", "Not today!", "Whoa!", "Hah! Close!", "Over here!", "Try again!", "Almost had me!", "You call that a swing?", "Watch it!", "(a sharp breath, then a laugh)"]},
+{"id": "revived", "group": 2, "dir": "2 - Extra lines", "title": "Back on your feet", "when": "your hero gets back up after falling", "takes": 3, "max": 2.0, "len": "under 2 s", "say": "\"I'm back!\", \"Not today!\", \"Where was I?\"", "read": ["I'm not finished yet.", "I'm up. I'm up!", "What happened?", "(a huge gasp for air)", "Back on my feet.", "Did we win?", "I saw a light...", "That was unpleasant.", "Now I'm angry.", "Who hit me?", "I'm back!", "Help me up.", "Not my time yet."]},
+{"id": "turn", "group": 2, "dir": "2 - Extra lines", "title": "Your turn", "when": "your hero's turn starts", "takes": 6, "max": 1.0, "len": "under 1 s", "say": "very short, almost under your breath: \"My turn.\", \"Right.\", \"Okay.\"", "read": ["My turn.", "Right.", "Okay.", "Here I go.", "My move.", "Let's see.", "I'm ready.", "Now, then.", "Now.", "Me again.", "All right.", "Watch this.", "Hmm.", "My chance.", "Let's go.", "Moving."]},
+{"id": "heal_ally", "group": 2, "dir": "2 - Extra lines", "title": "Healing a teammate", "when": "your hero heals a teammate", "takes": 4, "max": 1.5, "len": "under 1.5 s", "say": "\"Hold still, this will help.\", \"Up you get!\"", "read": ["Hold still. This will help.", "Up you get!", "Stay with me.", "I've got you.", "Easy. Breathe.", "Let me see that wound.", "This may sting.", "You're not dying today.", "Look at me. You're fine.", "There. Good as new.", "Back into the fight!", "Let me help.", "Don't move."]},
+{"id": "taunt", "group": 2, "dir": "2 - Extra lines", "title": "Taunt", "when": "your hero threatens or tricks an enemy", "takes": 5, "max": 2.0, "len": "under 2 s", "say": "\"Run while you still can!\", \"Is that all you've got?\" Louder and bigger than the rest", "read": ["Run while you still can!", "Is that all you've got?", "Come and try it!", "You're shaking already!", "Look at me when I threaten you!", "Turn around and go home!", "I've fought worse than you!", "You don't scare me!", "My turn to be frightening!", "Your friends have already left!", "Pathetic!", "You smell of fear!", "Come closer. I dare you!", "Last chance to surrender!", "You picked the wrong fight!"]},
+{"id": "boss", "group": 2, "dir": "2 - Extra lines", "title": "Scary enemy", "when": "a fight starts against a huge or scary enemy", "takes": 3, "max": 2.0, "len": "under 2 s", "say": "\"That's... very big.\", \"Oh no.\", \"Now THAT's a fight.\"", "read": ["That's... very big.", "Oh no.", "We may need a plan.", "Nobody told me about this.", "Stay together. This one's dangerous.", "Look at the size of it!", "We're going to need more help.", "So that's what made the noise.", "Nobody run. It'll chase us.", "I've had a good life.", "Now that's a fight.", "Is it too late to go back?"]},
+{"id": "shield_block", "group": 2, "dir": "2 - Extra lines", "title": "Shield block", "when": "your hero blocks a blow with a shield", "takes": 4, "max": 1.0, "len": "under 1 s", "say": "no words: a braced grunt, \"hngh!\"", "read": ["Hngh!", "(a braced grunt)", "Hrrk!", "Nnf!", "Ungh!", "(teeth clenched, taking the weight)", "Hup!", "Hrrgh!", "(a sharp breath out on impact)", "Hah!", "Urgh!", "(a grunt, pushing back)"]},
+{"id": "long_shot", "group": 2, "dir": "2 - Extra lines", "title": "Long shot", "when": "your hero hits something very far away", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "quiet pride: \"Long way to fall.\", \"Didn't see that coming.\"", "read": ["Never saw it coming.", "All the way over there.", "Far enough?", "Good eye. Steady hand.", "A long way to fall.", "From here? Easy.", "Did you see that?", "Distance won't save you.", "Right on the mark.", "They never heard it."]},
+{"id": "companion_hurt", "group": 2, "dir": "2 - Extra lines", "title": "Pet gets hurt", "when": "your hero's pet or summoned creature gets hurt", "takes": 3, "max": 1.5, "len": "under 1.5 s", "say": "\"Hey! Leave them alone!\", \"Are you okay?\"", "read": ["Hey! Leave them alone!", "Are you hurt?", "Get back to me!", "Don't touch them!", "Easy, I'm here!", "You'll regret that!", "Pick on me instead!", "No! Come here!", "Stay behind me!", "I'll make them pay!", "Be careful, you!"]},
+{"id": "companion_kill", "group": 2, "dir": "2 - Extra lines", "title": "Pet wins", "when": "your hero's pet or summoned creature defeats an enemy", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Good job!\", \"That's my friend!\"", "read": ["Good work!", "That's my friend!", "Well done, you!", "See that? Beautiful!", "What a hunter!", "You're getting extra dinner.", "I taught them that.", "Good, good! Come back now.", "Clever thing!", "Remind me not to anger you."]},
+{"id": "unlock", "group": 2, "dir": "2 - Extra lines", "title": "Unlock", "when": "your hero opens a locked door or chest", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Got it.\", \"There we go.\"", "read": ["Got it.", "There we go.", "And it's open.", "After you.", "Easy as that.", "Click. Lovely sound.", "In we go.", "That wasn't so hard.", "Open, at last.", "Old lock. Good hands."]},
+{"id": "unlock_fail", "group": 2, "dir": "2 - Extra lines", "title": "Lock won't open", "when": "your hero fails to open a lock", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Stubborn thing.\", \"It won't budge.\"", "read": ["It won't budge.", "Stubborn thing.", "Not this time.", "Someone else try.", "This lock hates me.", "Well made, this one.", "Come on, open!", "No good.", "I'll need another go.", "Maybe there's a key."]},
+{"id": "potion", "group": 2, "dir": "2 - Extra lines", "title": "Potion", "when": "your hero drinks a potion", "takes": 2, "max": 2.0, "len": "1-2 s", "say": "a gulp and an \"ahh\", or a disgusted \"ugh\"", "read": ["(a gulp, then \"ahh\")", "(a gulp, then a disgusted \"ugh\")", "Tastes like old boots.", "That burns going down.", "(three quick gulps and a gasp)", "(a gulp, then a cough)", "That's vile.", "Not bad, actually.", "Down in one.", "(a gulp, then a shiver)"]},
+{"id": "loot", "group": 2, "dir": "2 - Extra lines", "title": "Loot", "when": "your hero finds treasure", "takes": 3, "max": 1.5, "len": "under 1.5 s", "say": "\"Ooh, shiny!\", \"Into the bag.\", \"Nice find!\"", "read": ["Now that's a find.", "We're taking this.", "Into the bag.", "Look at this!", "Somebody's savings, once.", "Finders keepers.", "This'll fetch a price.", "Oh, you beauty.", "Worth the walk.", "Who left this here?", "Mine. Ours. I meant ours.", "Careful, it might be cursed."]},
+{"id": "trap", "group": 2, "dir": "2 - Extra lines", "title": "Trap", "when": "a trap goes off on your hero", "takes": 2, "max": 1.0, "len": "under 1 s", "say": "\"Trap!\", a gasp, a startled yelp", "read": ["Trap!", "(a startled yelp)", "It's a trap!", "What the--agh!", "Watch the floor!", "Ah! What was that?", "I stepped on something!", "Nobody move!", "(a gasp, then a groan)", "Oh, not again!"]},
+{"id": "level_up", "group": 2, "dir": "2 - Extra lines", "title": "Level up", "when": "your hero gets stronger", "takes": 3, "max": 2.0, "len": "under 2 s", "say": "\"I feel stronger!\", \"Getting better at this.\"", "read": ["I feel stronger!", "I'm getting better at this.", "I couldn't do that yesterday.", "All that practice paid off.", "It finally makes sense.", "I've earned this.", "Something's changed in me.", "I won't lose that fight again.", "Stronger every day.", "Now I see how it's done.", "They'll have to try harder.", "Look how far we've come."]},
+{"id": "rest", "group": 2, "dir": "2 - Extra lines", "title": "Rest", "when": "the group makes camp", "takes": 2, "max": 2.0, "len": "under 2 s", "say": "\"Finally, a break.\", \"Wake me for dinner.\" Tired and relaxed", "read": ["Finally, a break.", "My feet are killing me.", "Wake me for dinner.", "I'll take the first watch.", "Don't let the fire go out.", "Is there any stew left?", "I could sleep on a rock. I will.", "Quiet night, I hope.", "Boots off. At last.", "(a long yawn)"]},
+{"id": "shop", "group": 2, "dir": "2 - Extra lines", "title": "Shop", "when": "the group visits a shop", "takes": 2, "max": 2.0, "len": "under 2 s", "say": "\"Let's see what you've got.\", \"Just looking!\"", "read": ["Let's see what you've got.", "Just looking, thanks.", "What do you want for this?", "Anything useful in here?", "That's a bit steep.", "Ooh, how much is that one?", "I'll be quick.", "We've got coin to spend.", "Do you buy as well?", "Show me the good stuff."]},
+{"id": "select", "group": 2, "dir": "2 - Extra lines", "title": "Being picked", "when": "the player picks your hero in a menu", "takes": 3, "max": 2.5, "len": "under 2.5 s", "say": "an introduction: \"Ready when you are.\", \"You need me?\"", "read": ["Ready when you are.", "You need me?", "I'll go. Lead the way.", "You won't regret it.", "Where are we headed?", "I'm listening.", "Good choice.", "Tell me who we're fighting.", "I was getting bored.", "Pack light. We leave now.", "My place is at the front.", "You'll want me along."]},
+{"id": "spell.electric_arc", "group": 3, "dir": "3 - Famous spells (optional)", "title": "Electric Arc", "when": "your hero casts this spell: a jolt of lightning at one or two foes", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Electric Arc!\", \"Zap!\"", "read": ["Electric Arc!", "Zap!", "Feel the spark!", "Jump to it!", "Two for one!", "Sparks fly!", "From me to you!", "Crackle!"]},
+{"id": "spell.ignition", "group": 3, "dir": "3 - Famous spells (optional)", "title": "Ignition", "when": "your hero casts this spell: a burst of flame from the hand", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Ignite!\", \"Burn!\"", "read": ["Ignite!", "Burn!", "Catch fire!", "Up in flames!", "Light up!", "A little fire for you!", "Too warm?", "Kindle!"]},
+{"id": "spell.frostbite", "group": 3, "dir": "3 - Famous spells (optional)", "title": "Frostbite", "when": "your hero casts this spell: freezing cold grips a foe", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Frostbite!\", \"Freeze!\"", "read": ["Frostbite!", "Freeze!", "Feel the cold!", "Winter take you!", "Bite, cold!", "Shiver!", "Chilled yet?", "Down to your bones!"]},
+{"id": "spell.telekinetic_projectile", "group": 3, "dir": "3 - Famous spells (optional)", "title": "Telekinetic Projectile", "when": "your hero casts this spell: hurls an object with the mind", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Catch!\", \"Heads up!\"", "read": ["Catch!", "Heads up!", "Incoming!", "This is yours!", "Fly!", "Look out!", "Don't bother ducking!", "Think fast!"]},
+{"id": "spell.divine_lance", "group": 3, "dir": "3 - Famous spells (optional)", "title": "Divine Lance", "when": "your hero casts this spell: a spear of holy light", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Divine Lance!\", \"By the light!\"", "read": ["Divine Lance!", "By the light!", "Be judged!", "Strike true!", "Light, strike them!", "Face the light!", "Holy fire!", "Heaven's spear!"]},
+{"id": "spell.vitality_lash", "group": 3, "dir": "3 - Famous spells (optional)", "title": "Vitality Lash", "when": "your hero casts this spell: life energy that burns the undead", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Back to the grave!\"", "read": ["Back to the grave!", "Rest now!", "Return to dust!", "Be at peace!", "You don't belong here!", "Lie down, dead thing!", "Life burns, doesn't it?", "Go back to sleep!"]},
+{"id": "spell.shield", "group": 3, "dir": "3 - Famous spells (optional)", "title": "Shield", "when": "your hero casts this spell: a magic shield appears", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Shield!\", \"Not today!\"", "read": ["Shield!", "Not today!", "Protect me!", "Stay back!", "You won't touch me!", "Hold!", "Block!", "Between us!"]},
+{"id": "spell.daze", "group": 3, "dir": "3 - Famous spells (optional)", "title": "Daze", "when": "your hero casts this spell: knocks a foe's thoughts sideways", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Daze!\", \"Sleepy yet?\"", "read": ["Daze!", "Lost your thoughts?", "Look here!", "Forget it!", "Head hurting?", "Lose yourself!", "Confused?", "What day is it?"]},
+{"id": "spell.force_barrage", "group": 3, "dir": "3 - Famous spells (optional)", "title": "Force Barrage", "when": "your hero casts this spell: glowing darts that never miss", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Force Barrage!\", \"Can't dodge these!\"", "read": ["Force Barrage!", "You can't dodge these!", "Fly true!", "Every one hits!", "Find them!", "Go, go, go!", "Nowhere to hide!", "One, two, three!"]},
+{"id": "spell.heal", "group": 3, "dir": "3 - Famous spells (optional)", "title": "Heal", "when": "your hero casts this spell: healing power", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Heal!\", \"Be well!\"", "read": ["Heal!", "Be well!", "Wounds, close!", "Live!", "Be whole again!", "Mend!", "Up, friend!", "Let it pass!"]},
+{"id": "spell.harm", "group": 3, "dir": "3 - Famous spells (optional)", "title": "Harm", "when": "your hero casts this spell: draining death magic", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Harm!\", \"Wither!\"", "read": ["Harm!", "Wither!", "Your life is mine!", "Fade away!", "Rot!", "Give me your strength!", "Feel it leaving you!", "Suffer!"]},
+{"id": "spell.bless", "group": 3, "dir": "3 - Famous spells (optional)", "title": "Bless", "when": "your hero casts this spell: blesses the whole team", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Bless us!\", \"Fight well, friends!\"", "read": ["Bless us!", "Fight well, friends!", "We are not alone!", "Take heart!", "Luck be with us!", "Courage, everyone!", "Together, now!", "We are watched over!"]},
+{"id": "spell.fear", "group": 3, "dir": "3 - Famous spells (optional)", "title": "Fear", "when": "your hero casts this spell: terrifies a foe", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Fear me!\", \"Run!\"", "read": ["Fear me!", "Run!", "Be afraid!", "Look into the dark!", "Tremble!", "You should be afraid!", "See your nightmares!", "Leave this place!"]},
+{"id": "spell.sleep", "group": 3, "dir": "3 - Famous spells (optional)", "title": "Sleep", "when": "your hero casts this spell: puts foes to sleep", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Sleep...\", \"Sweet dreams.\"", "read": ["Sleep...", "Close your eyes.", "Rest now...", "Sweet dreams.", "Hush now.", "So tired, aren't you?", "Down you go. Gently.", "Dream of home."]},
+{"id": "spell.command", "group": 3, "dir": "3 - Famous spells (optional)", "title": "Command", "when": "your hero casts this spell: orders a foe to obey", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Kneel!\", \"Drop it!\", \"Run!\"", "read": ["Kneel!", "Drop it!", "Obey!", "Get back!", "Sit!", "Stop!", "On the ground!", "Do as I say!"]},
+{"id": "spell.breathe_fire", "group": 3, "dir": "3 - Famous spells (optional)", "title": "Breathe Fire", "when": "your hero casts this spell: a cone of fire from the mouth", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "a deep breath in, then \"Hot!\"", "read": ["(a deep breath in, then a roar)", "(a deep breath in) Burn!", "(a deep breath in, then \"Hot!\")", "(a deep breath in, then a long hiss)", "(a deep breath in) Roast!", "(a deep breath in, then a cough of smoke)"]},
+{"id": "spell.grease", "group": 3, "dir": "3 - Famous spells (optional)", "title": "Grease", "when": "your hero casts this spell: makes the floor slippery", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Grease!\", \"Watch your step!\"", "read": ["Grease!", "Watch your step!", "Mind the floor!", "Down you go!", "Slippery, isn't it?", "Whoops-a-daisy!", "Try standing now!", "Careful there!"]},
+{"id": "spell.summon_animal", "group": 3, "dir": "3 - Famous spells (optional)", "title": "Summon Animal", "when": "your hero casts this spell: calls an animal to help", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Come to me!\", \"I need you!\"", "read": ["Come to me!", "I need you!", "Hunt with me!", "Answer my call!", "To my side!", "Friend, I call you!", "Claws and teeth!", "Out of the wild!"]},
+{"id": "spell.thunderstrike", "group": 3, "dir": "3 - Famous spells (optional)", "title": "Thunderstrike", "when": "your hero casts this spell: a bolt of lightning from the sky", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Thunder!\", \"Strike!\"", "read": ["Thunder!", "Strike!", "From the sky!", "Thunderstrike!", "Look up!", "Sky, fall on them!", "Hear it coming?", "Boom!"]},
+{"id": "spell.invisibility", "group": 3, "dir": "3 - Famous spells (optional)", "title": "Invisibility", "when": "your hero casts this spell: turns someone invisible", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Now you see me...\", a whisper", "read": ["(whispered) Now you see me...", "(whispered) Vanish.", "(whispered) Out of sight.", "(whispered) Not a sound.", "(whispered) Gone.", "(whispered) Nobody here.", "(whispered) Hush.", "(whispered) Look away."]},
+{"id": "spell.mirror_image", "group": 3, "dir": "3 - Famous spells (optional)", "title": "Mirror Image", "when": "your hero casts this spell: copies of the hero appear", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Which one is real?\"", "read": ["Which one is real?", "Take your pick!", "Count again!", "Over here! No, here!", "Now there's more of me!", "Good luck guessing!", "Not that one!", "Seeing double?"]},
+{"id": "spell.fireball", "group": 3, "dir": "3 - Famous spells (optional)", "title": "Fireball", "when": "your hero casts this spell: the famous exploding ball of fire", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"FIREBALL!\"", "read": ["Fireball!", "FIREBALL!", "Everybody down!", "Burn, all of you!", "Cover your eyes!", "Get clear!", "This one's big!", "Boom!"]},
+{"id": "spell.lightning_bolt", "group": 3, "dir": "3 - Famous spells (optional)", "title": "Lightning Bolt", "when": "your hero casts this spell: a line of lightning", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Lightning Bolt!\"", "read": ["Lightning Bolt!", "Out of the way!", "Strike them down!", "Right through you!", "Sky's fury!", "Straight ahead!", "Stand aside!", "Burn bright!"]},
+{"id": "spell.haste", "group": 3, "dir": "3 - Famous spells (optional)", "title": "Haste", "when": "your hero casts this spell: makes someone faster", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Haste!\", \"Faster!\"", "read": ["Haste!", "Faster!", "Quick as you can!", "Go, go!", "Move, move!", "Run like the wind!", "No time to lose!", "Feel your legs go!"]},
+{"id": "spell.slow", "group": 3, "dir": "3 - Famous spells (optional)", "title": "Slow", "when": "your hero casts this spell: makes a foe slower", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Slow down!\"", "read": ["Slow!", "Slow down!", "Not so fast!", "Drag your feet!", "Heavy, isn't it?", "Stay a while!", "What's the hurry?", "Crawl!"]},
+{"id": "spell.heroism", "group": 3, "dir": "3 - Famous spells (optional)", "title": "Heroism", "when": "your hero casts this spell: fills someone with courage", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Be brave!\", \"Heroism!\"", "read": ["Heroism!", "Be brave!", "Stand tall!", "You can do this!", "Be the hero today!", "Show them who you are!", "Nothing can stop you!", "Rise to it!"]},
+{"id": "spell.fly", "group": 3, "dir": "3 - Famous spells (optional)", "title": "Fly", "when": "your hero casts this spell: lets someone fly", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Up we go!\", \"Fly!\"", "read": ["Fly!", "Up we go!", "Take to the air!", "Leave the ground!", "Don't look down!", "Off you go!", "The sky is ours!", "Up, up!"]},
+{"id": "spell.wall_of_fire", "group": 3, "dir": "3 - Famous spells (optional)", "title": "Wall of Fire", "when": "your hero casts this spell: a wall of flames", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Wall of Fire!\", \"Not one step closer!\"", "read": ["Wall of Fire!", "Not one step closer!", "Try crossing this!", "Stay back, or burn!", "Fire, stand tall!", "Rise, flames!", "This far, no further!", "Burn between us!"]},
+{"id": "spell.cone_of_cold", "group": 3, "dir": "3 - Famous spells (optional)", "title": "Cone of Cold", "when": "your hero casts this spell: a huge blast of freezing cold", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Cone of Cold!\", \"Freeze!\"", "read": ["Cone of Cold!", "Freeze where you stand!", "Winter's here!", "Ice take you all!", "To ice, all of you!", "Breath of winter!", "Not a step more!", "Frozen solid!"]},
+{"id": "cast.fire", "group": 4, "dir": "4 - Spell elements (optional)", "title": "Fire", "when": "your hero casts a spell of fire", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Burn!\", \"Feel the flames!\"", "read": ["Burn!", "Feel the flames!", "Fire!", "Turn to ash!", "Blaze!", "Hot enough?", "Flames, rise!", "Scorch them!"]},
+{"id": "cast.cold", "group": 4, "dir": "4 - Spell elements (optional)", "title": "Cold", "when": "your hero casts a spell of ice and frost", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Freeze!\", \"Ice!\"", "read": ["Freeze!", "Ice!", "Feel the frost!", "Cold as the grave!", "Frost, take them!", "Winter!", "Shiver!", "Go still!"]},
+{"id": "cast.electricity", "group": 4, "dir": "4 - Spell elements (optional)", "title": "Electricity", "when": "your hero casts a spell of lightning", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Lightning!\", \"Shock!\"", "read": ["Lightning!", "Shock!", "Feel the storm!", "Spark!", "Storm, strike!", "Crackle!", "Charged!", "Bolt!"]},
+{"id": "cast.acid", "group": 4, "dir": "4 - Spell elements (optional)", "title": "Acid", "when": "your hero casts a spell of acid", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Melt!\", \"Acid!\"", "read": ["Melt!", "Acid!", "Burn through!", "Dissolve!", "Eat it away!", "It burns, yes?", "Sizzle!", "Corrode!"]},
+{"id": "cast.sonic", "group": 4, "dir": "4 - Spell elements (optional)", "title": "Sonic", "when": "your hero casts a spell of sound and thunder", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Thunder!\", \"Hear this!\"", "read": ["Thunder!", "Hear this!", "Loud enough?", "Shatter!", "Boom!", "Cover your ears!", "Ring out!", "Silence, broken!"]},
+{"id": "cast.force", "group": 4, "dir": "4 - Spell elements (optional)", "title": "Force", "when": "your hero casts a spell of raw magic force", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Force!\", \"Strike!\"", "read": ["Force!", "Strike!", "Be struck!", "Break!", "Push!", "Crush!", "Hit!", "Pure power!"]},
+{"id": "cast.poison", "group": 4, "dir": "4 - Spell elements (optional)", "title": "Poison", "when": "your hero casts a spell of poison", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Poison!\", \"Choke on this!\"", "read": ["Poison!", "Choke on this!", "Rot!", "Breathe deep!", "Sicken!", "Drink deep!", "Feeling ill?", "Venom!"]},
+{"id": "cast.water", "group": 4, "dir": "4 - Spell elements (optional)", "title": "Water", "when": "your hero casts a spell of water", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Water!\", \"Wash them away!\"", "read": ["Water!", "Wash them away!", "Drown!", "Rise, waters!", "Tide, come!", "Wave!", "Pull them under!", "Flood!"]},
+{"id": "cast.earth", "group": 4, "dir": "4 - Spell elements (optional)", "title": "Earth", "when": "your hero casts a spell of earth and stone", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Earth!\", \"Stone!\"", "read": ["Earth!", "Stone!", "Stone, rise!", "The ground is mine!", "Crumble!", "Rock, answer!", "Feel the weight!", "Quake!"]},
+{"id": "cast.air", "group": 4, "dir": "4 - Spell elements (optional)", "title": "Air", "when": "your hero casts a spell of wind", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Wind!\", \"Storm!\"", "read": ["Wind!", "Storm!", "Blow them back!", "Winds, hear me!", "Gust!", "Off your feet!", "Howl!", "Breath of the sky!"]},
+{"id": "cast.metal", "group": 4, "dir": "4 - Spell elements (optional)", "title": "Metal", "when": "your hero casts a spell of metal", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Metal!\", \"Steel!\"", "read": ["Metal!", "Steel!", "Iron, obey!", "Sharpen!", "Cut deep!", "Ring, steel!", "Hard as iron!", "Pierce!"]},
+{"id": "cast.wood", "group": 4, "dir": "4 - Spell elements (optional)", "title": "Wood", "when": "your hero casts a spell of plants and wood", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Grow!\", \"Roots!\"", "read": ["Grow!", "Roots!", "Hold them, roots!", "Forest, wake!", "Thorns!", "Branches, strike!", "Bloom!", "Tangle!"]},
+{"id": "cast.void", "group": 4, "dir": "4 - Spell elements (optional)", "title": "Void", "when": "your hero casts a spell of darkness and death", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Darkness!\", \"Wither!\"", "read": ["Darkness!", "Wither!", "Go cold!", "Into the dark!", "Nothing!", "Fade!", "The grave calls!", "Empty!"]},
+{"id": "cast.vitality", "group": 4, "dir": "4 - Spell elements (optional)", "title": "Vitality", "when": "your hero casts a spell of holy light and healing", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Light!\", \"Heal!\"", "read": ["Light!", "Life!", "Shine!", "Be whole!", "Be healed!", "Dawn!", "Warmth!", "Breathe!"]},
+{"id": "cast.mental", "group": 4, "dir": "4 - Spell elements (optional)", "title": "Mental", "when": "your hero casts a spell of mind magic", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Sleep...\", \"Your mind is mine!\"", "read": ["Your mind is mine!", "Listen to me...", "Forget!", "Look at me!", "Hear my voice...", "You're mistaken.", "Think again!", "Let me in!"]},
+{"id": "cast.spirit", "group": 4, "dir": "4 - Spell elements (optional)", "title": "Spirit", "when": "your hero casts a spell of spirits and souls", "takes": 2, "max": 1.5, "len": "under 1.5 s", "say": "\"Spirits!\", \"Your soul!\"", "read": ["Spirits!", "Your soul!", "Spirits, hear me!", "I see your soul!", "From beyond!", "The dead are listening!", "Spirit, strike!", "Be shaken!"]},
+{"id": "action.trip", "group": 5, "dir": "5 - Moves (optional)", "title": "Trip", "when": "your hero knocks an enemy off their feet", "takes": 2, "max": 1.0, "len": "under 1 s", "say": "\"Down you go!\", \"Mind your feet!\"", "read": ["Down you go!", "Mind your feet!", "Watch your step!", "Fall!", "Off your feet!", "Timber!", "Oops!", "Lie down!"]},
+{"id": "action.shove", "group": 5, "dir": "5 - Moves (optional)", "title": "Shove", "when": "your hero pushes an enemy back", "takes": 2, "max": 1.0, "len": "under 1 s", "say": "\"Out of my way!\", \"Back!\"", "read": ["Out of my way!", "Back!", "Move!", "Give me room!", "Shoo!", "Off you go!", "Stand aside!", "Push!"]},
+{"id": "action.grapple", "group": 5, "dir": "5 - Moves (optional)", "title": "Grapple", "when": "your hero grabs and holds an enemy", "takes": 2, "max": 1.0, "len": "under 1 s", "say": "\"Gotcha!\", \"Come here!\"", "read": ["Gotcha!", "Come here!", "Hold still!", "You're staying!", "Got you!", "No you don't!", "Mine!", "Stay put!"]},
+{"id": "action.disarm", "group": 5, "dir": "5 - Moves (optional)", "title": "Disarm", "when": "your hero knocks a weapon out of an enemy's hand", "takes": 2, "max": 1.0, "len": "under 1 s", "say": "\"I'll take that.\", \"Not anymore!\"", "read": ["I'll take that.", "Not anymore!", "Drop it!", "Let go!", "Give me that!", "Hands off!", "Yours? Mine.", "Lost something?"]},
+{"id": "action.raise_shield", "group": 5, "dir": "5 - Moves (optional)", "title": "Raise shield", "when": "your hero raises a shield", "takes": 2, "max": 1.0, "len": "under 1 s", "say": "\"Shield up!\", a short grunt", "read": ["Shield up!", "(a short grunt)", "I'm covered!", "Try me!", "Behind this!", "Come on, then!", "Guard up!", "Hold firm!"]},
+{"id": "action.reload", "group": 5, "dir": "5 - Moves (optional)", "title": "Reload", "when": "your hero reloads a crossbow or gun", "takes": 2, "max": 1.0, "len": "under 1 s", "say": "\"Reloading.\", \"Give me a second.\"", "read": ["Reloading.", "Give me a second.", "Almost ready.", "Loading!", "One more.", "Hold on.", "Another round.", "Quick, quick..."]},
+{"id": "action.take_cover", "group": 5, "dir": "5 - Moves (optional)", "title": "Take cover", "when": "your hero ducks behind cover", "takes": 2, "max": 1.0, "len": "under 1 s", "say": "\"Getting down!\", \"Cover!\"", "read": ["Getting down!", "Cover!", "Head down!", "Behind this!", "Keep low!", "Duck!", "Heads down!", "Hide!"]}
+]/*END LINES*/;
+const GROUP_NAMES = {1:"Must record",2:"Extra lines",3:"Famous spells",4:"Spell elements",5:"Moves"};
+const PART_BYTES = 9.5e6;             // Discord's free upload limit is 10 MB
+const ARM_MS = 550, PRE_MS = 350;     // counted from letting go of the key: listen, then show "Go!"
+const STOP_AFTER_S = 1.0;             // quiet this long ends the take (the importer splits at the same gap)
+const HARD_CAP_S = 9;
+const $ = id => document.getElementById(id);
+const db20 = v => 20 * Math.log10(Math.max(v, 1e-6));
+const byId = Object.fromEntries(LINES.map(l => [l.id, l]));
+
+/* ---------- saved data ---------- */
+let idb = null, takes = [];           // take: {id, line, rate, pcm:ArrayBuffer(int16), secs, flags:[]}
+let meta = {name:"", credit:"", hero:"", named:false, ok:false, note:"", mic:"", micLabel:"", noise:null, loud:false, line:LINES.length ? LINES[0].id : "", bonus:false, at:{}};
+
+function openDb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open("voice-kit", 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore("takes", {keyPath:"id"}); r.result.createObjectStore("meta"); };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+function store(name, mode, fn) {
+  return new Promise((res, rej) => {
+    if (!idb) return rej(new Error("no storage"));
+    const t = idb.transaction(name, mode), q = fn(t.objectStore(name));
+    t.oncomplete = () => res(q && q.result);
+    t.onerror = t.onabort = () => rej(t.error);
+  });
+}
+function saveFailed() {
+  $("saved").innerHTML = '<span class="bad">Can\'t save in this browser. Make your zip before closing this page.</span>';
+}
+function saveMeta() { store("meta", "readwrite", s => s.put(meta, "meta")).catch(saveFailed); }
+function showSaved() {
+  $("saved").textContent = takes.length ? takes.length + (takes.length === 1 ? " take saved" : " takes saved") : "";
+}
+
+/* ---------- pages ---------- */
+let page = "";
+function go(p) {
+  if (rec.state !== "idle") cancelTake();
+  stopPlay();
+  page = p;
+  for (const s of ["about", "mic", "record", "finish"]) $("p-" + s).hidden = s !== p;
+  document.querySelectorAll("nav button").forEach(b => b.dataset.go === p ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current"));
+  if (p === "mic") drawMic();
+  if (p === "record") drawRecord();
+  if (p === "finish") drawFinish();
+  scrollTo(0, 0);
+}
+function toast(text, label, fn) {
+  const t = $("toast");
+  t.textContent = text; t.hidden = false;
+  if (label) { const b = document.createElement("button"); b.textContent = label; b.onclick = () => { t.hidden = true; fn(); }; t.append(b); }
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.hidden = true, 7000);
+}
+
+/* ---------- about ---------- */
+const FIELDS = {"f-name":"name", "f-credit":"credit", "f-hero":"hero", "f-named":"named", "f-ok":"ok", "f-note":"note"};
+function fillForm() {
+  for (const [id, k] of Object.entries(FIELDS)) { const e = $(id); e.type === "checkbox" ? e.checked = meta[k] : e.value = meta[k]; }
+  heroTip();
+}
+function heroTip() {
+  $("heroTip").textContent = meta.named
+    ? "Be them. Use their name, their catchphrases, their jokes. The written lines are only starting points, so change the words to suit them."
+    : "Pick a voice you can keep up for the whole session. These lines will be used for many heroes, so leave out names, weapons, and \"he\" or \"she\".";
+}
+for (const [id, k] of Object.entries(FIELDS)) $(id).addEventListener("input", e => {
+  meta[k] = e.target.type === "checkbox" ? e.target.checked : e.target.value; heroTip(); saveMeta();
+});
+function missingForm() {
+  const m = [];
+  if (!meta.name.trim()) m.push("your name");
+  if (!meta.credit.trim()) m.push("how to credit you");
+  if (!meta.hero.trim()) m.push("who your hero is");
+  if (!meta.ok) m.push("the permission tick");
+  return m;
+}
+$("aboutNext").onclick = () => {
+  const m = missingForm();
+  $("aboutMsg").textContent = m.length ? "Still needed: " + m.join(", ") + "." : "";
+  if (!m.length) go("mic");
+};
+
+/* ---------- microphone ---------- */
+let ctx = null, stream = null, src = null, tap = null, level = 0, listeners = new Set(), openedAt = 0, heard = 0, opening = false;
+const WORKLET = `registerProcessor("tap", class extends AudioWorkletProcessor {
+  constructor(){super();this.b=new Float32Array(1024);this.n=0}
+  process(i){const c=i[0][0];if(c){for(let k=0;k<c.length;k++){this.b[this.n++]=c[k];if(this.n===1024){this.port.postMessage(this.b.slice());this.n=0}}}return true}
+});`;
+
+async function openMic(deviceId) {
+  if (opening) return false;
+  opening = true;
+  try {
+    if (!navigator.mediaDevices || !window.AudioWorkletNode) throw Object.assign(new Error(), {name:"Unsupported"});
+    ctx = ctx || new AudioContext();
+    await ctx.resume();
+    if (!tap) {
+      const url = URL.createObjectURL(new Blob([WORKLET], {type:"text/javascript"}));
+      await ctx.audioWorklet.addModule(url);
+      tap = new AudioWorkletNode(ctx, "tap", {numberOfOutputs:1, channelCount:1, channelCountMode:"explicit"});
+      const mute = ctx.createGain(); mute.gain.value = 0;   // never play the mic back live
+      tap.connect(mute).connect(ctx.destination);
+      tap.port.onmessage = e => onAudio(e.data);
+    }
+    // Raw sound: the browser's call clean-up would chew up shouts and grunts.
+    const want = {echoCancellation:false, noiseSuppression:false, autoGainControl:false, channelCount:{ideal:1}};
+    closeMic();
+    let s;
+    try { s = await navigator.mediaDevices.getUserMedia({audio: deviceId ? {...want, deviceId:{exact:deviceId}} : want}); }
+    catch (e) {
+      if (!deviceId || !["OverconstrainedError", "NotFoundError"].includes(e.name)) throw e;
+      s = await navigator.mediaDevices.getUserMedia({audio:want});   // the saved one is unplugged
+    }
+    stream = s;
+    src = ctx.createMediaStreamSource(s);
+    src.connect(tap);
+    const track = s.getAudioTracks()[0], id = track.getSettings().deviceId || "";
+    if (id !== meta.mic) { meta.noise = null; meta.loud = false; $("roomMsg").textContent = $("loudMsg").textContent = ""; }
+    meta.mic = id; meta.micLabel = track.label; saveMeta();
+    track.onended = () => { closeMic(); if (rec.state !== "idle") cancelTake(); micProblem("The microphone was disconnected. Plug it back in and turn it on again."); };
+    openedAt = performance.now(); heard = 0;
+    await listMics();
+    micProblem("");
+    return true;
+  } catch (e) {
+    closeMic();
+    micProblem({
+      NotAllowedError: "The browser blocked the microphone. Click the icon beside the web address, allow the microphone, then try again. On a Mac, also check System Settings, Privacy & Security, Microphone.",
+      NotFoundError: "No microphone found. Plug one in and try again.",
+      NotReadableError: "Another app is using the microphone. Close Discord, Zoom or Teams and try again.",
+      Unsupported: "This browser can't record here. Open the link in an up-to-date Chrome, Edge or Firefox."
+    }[e.name] || "The microphone didn't start (" + e.name + "). Reload the page and try again.");
+    return false;
+  } finally { opening = false; }
+}
+function closeMic() {
+  if (stream) stream.getTracks().forEach(t => { t.onended = null; t.stop(); });
+  if (src) src.disconnect();
+  stream = src = null; level = 0;
+}
+function micProblem(text) {
+  $("micMsg").textContent = text; $("micMsg").className = "verdict bad";
+  if (page === "mic") drawMic();
+  if (page === "record") { drawRecord(); $("takeMsg").textContent = text; $("takeMsg").className = "verdict bad"; }
+}
+async function listMics() {
+  const all = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "audioinput");
+  $("micSel").replaceChildren(...all.map((d, i) => new Option(d.label || "Microphone " + (i + 1), d.deviceId, false, d.deviceId === meta.mic)));
+}
+if (navigator.mediaDevices) navigator.mediaDevices.addEventListener("devicechange", () => { if (stream) listMics(); });
+$("micOn").onclick = () => openMic(meta.mic);
+$("micSel").onchange = e => openMic(e.target.value);
+
+function onAudio(buf) {
+  if (!stream) return;
+  let p = 0;
+  for (const v of buf) { const a = Math.abs(v); if (a > p) p = a; }
+  level = Math.max(p, level * 0.85); heard = Math.max(heard, p);
+  for (const f of listeners) f(buf, p);
+}
+function capture(seconds, tick) {     // collect this many seconds of sound
+  return new Promise(res => {
+    const out = [], need = seconds * ctx.sampleRate; let n = 0;
+    const f = buf => {
+      out.push(buf); n += buf.length; tick(Math.max(0, Math.ceil((need - n) / ctx.sampleRate)));
+      if (n >= need) { listeners.delete(f); clearTimeout(guard); res(join(out)); }
+    };
+    const guard = setTimeout(() => { listeners.delete(f); res(null); }, seconds * 1000 + 3000);
+    listeners.add(f);
+  });
+}
+function join(list) {
+  const out = new Float32Array(list.reduce((n, b) => n + b.length, 0)); let o = 0;
+  for (const b of list) { out.set(b, o); o += b.length; }
+  return out;
+}
+function drawMic() {
+  const on = !!stream;
+  $("micOn").hidden = on; $("micLive").hidden = !on;
+  document.querySelectorAll(".need-mic").forEach(b => b.classList.toggle("off", !on));
+  const testing = drawMic.testing;
+  $("roomBtn").disabled = $("loudBtn").disabled = !on || testing;
+  $("micSel").disabled = !!testing;
+  if (meta.noise !== null && !$("roomMsg").textContent) say("roomMsg", "good", "Room already checked.");
+  if (meta.loud && !$("loudMsg").textContent) say("loudMsg", "good", "Shout already checked.");
+  $("micNext").disabled = !on || testing || meta.noise === null || !meta.loud;
+  $("micNextMsg").textContent = $("micNext").disabled ? "Do the three checks above first." : "Keep the microphone at this distance for everything.";
+}
+function say(id, cls, text) { $(id).className = "verdict " + cls; $(id).textContent = text; }
+async function test(fn) { stopPlay(); drawMic.testing = true; drawMic(); try { await fn(); } finally { drawMic.testing = false; drawMic(); } }
+
+$("roomBtn").onclick = () => test(async () => {
+  await wait(500);                    // let the click die away
+  const x = await capture(3, s => say("roomMsg", "", "Shh... " + s));
+  if (!x) return say("roomMsg", "bad", "No sound arrived from the microphone. Turn it off and on again, or pick another.");
+  const env = envelope(x, ctx.sampleRate).sort((a, b) => a - b);
+  const n = env[Math.floor(env.length * 0.8)];
+  meta.noise = n; saveMeta();
+  if (n < -52) say("roomMsg", "good", "Nice and quiet.");
+  else if (n < -42) say("roomMsg", "warn", "Usable, but there is some background noise. Check for a fan, a computer or an open window, then listen again.");
+  else say("roomMsg", "bad", "Quite noisy. Find what is humming, or try another room, then listen again.");
+});
+$("loudBtn").onclick = () => test(async () => {
+  await wait(300);
+  const x = await capture(4, s => say("loudMsg", "", "Shout now! " + s));
+  if (!x) return say("loudMsg", "bad", "No sound arrived from the microphone.");
+  let p = 0; for (const v of x) p = Math.max(p, Math.abs(v));
+  meta.loud = false;
+  if (isClipped(x) || p > 0.97) say("loudMsg", "bad", "Too loud: it will crackle. Move back, or turn down the microphone's input volume in your computer's sound settings, and shout again.");
+  else if (p < 0.06) say("loudMsg", "warn", "Very quiet. Move closer, check this is the right microphone, and shout again.");
+  else { meta.loud = true; say("loudMsg", "good", "Good level. This is how it sounds."); play(x, ctx.sampleRate); }
+  saveMeta();
+});
+$("micNext").onclick = () => go("record");
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- sound checks (same measures as import_voiceset.py) ---------- */
+function envelope(x, rate) {
+  const w = Math.round(rate / 100), out = [];
+  for (let i = 0; i + w <= x.length; i += w) { let s = 0; for (let k = i; k < i + w; k++) s += x[k] * x[k]; out.push(10 * Math.log10(Math.max(s / w, 1e-12))); }
+  return out;
+}
+function isClipped(x) { let run = 0; for (const v of x) { run = Math.abs(v) >= 0.995 ? run + 1 : 0; if (run >= 3) return true; } return false; }
+function activeRms(x, rate, floor) {
+  const on = envelope(x, rate).filter(e => e > floor);
+  return on.length ? Math.sqrt(on.reduce((s, e) => s + 10 ** (e / 10), 0) / on.length) : 0;
+}
+const threshold = () => Math.min(-30, Math.max(-55, (meta.noise === null ? -65 : meta.noise) + 10));
+
+/* ---------- playback, levelled roughly as the game will play it ---------- */
+let playing = null;
+function stopPlay() { if (playing) { try { playing.stop(); } catch (e) {} playing = null; } }
+function play(x, rate) {
+  stopPlay();
+  if (!ctx) ctx = new AudioContext();
+  ctx.resume();
+  const b = ctx.createBuffer(1, x.length, rate); b.copyToChannel(x, 0);
+  const s = ctx.createBufferSource(), g = ctx.createGain();
+  let p = 0; for (const v of x) p = Math.max(p, Math.abs(v));
+  g.gain.value = Math.min(0.1 / Math.max(activeRms(x, rate, -50), 1e-3), 0.89 / Math.max(p, 1e-3));
+  s.buffer = b; s.connect(g).connect(ctx.destination); s.start(); playing = s;
+}
+const toInt16 = x => Int16Array.from(x, v => Math.round(Math.max(-1, Math.min(1, v)) * 32767));
+const toFloat = pcm => Float32Array.from(new Int16Array(pcm), v => v / 32767);
+
+/* ---------- recording ---------- */
+const rec = {state:"idle", bufs:[], n:0, first:-1, last:-1, run:0, take:null, timer:0, since:0};
+const cur = () => byId[meta.line] || LINES[0];
+const kept = id => takes.filter(t => t.line === id);
+const isFull = l => kept(l.id).length >= l.takes;
+const mustDone = () => LINES.filter(l => l.group === 1).every(isFull);
+const visible = () => LINES.filter(l => l.group === 1 || meta.bonus || mustDone() || kept(l.id).length);
+
+const SOUND_NUDGES = ["Do it the way it comes to you.", "This time a bit louder.", "Quieter, through your teeth.", "Shorter and sharper.", "Angrier.", "More tired.", "More breath, less voice.", "As if it took real effort.", "Lower and rougher.", "Surprise us."];
+const HURT_NUDGES = ["A small hit, like a stubbed toe.", "A big hit, right in the stomach.", "Quick and annoyed.", "It knocks the air out of you.", "Through your teeth, trying to hide it.", "A sharp sting.", "Low and growling.", "You didn't see that one coming.", "Tired of being hit.", "The worst one yet."];
+const WORD_NUDGES = ["Say it the way it comes to you.", "Louder, over the noise of battle.", "Quieter, more to yourself.", "Out of breath.", "Slower and heavier.", "Quick and sharp."];
+function nudge(l, i) {
+  const set = l.id === "hurt" ? HURT_NUDGES : l.say.startsWith("no words") ? SOUND_NUDGES : WORD_NUDGES;
+  return set[i % set.length];
+}
+const HOW = {attack:"No words, just effort.", hurt:"No words. Mix small hits and big ones.", shield_block:"No words, just the strain of holding.", turn:"Very short, almost under your breath.",
+  taunt:"Louder and bigger than the rest.", long_shot:"Quiet pride.", rest:"Tired and relaxed.", select:"This is how your hero introduces themselves.", healed:"Relief.", death:"Your biggest line."};
+function rules(l) {
+  const r = [];
+  const words = !l.say.startsWith("no words");
+  if (HOW[l.id]) r.push(HOW[l.id]);
+  if (["attack", "hurt", "death"].includes(l.id)) r.push("Have a sip of water first. If your throat hurts, stop here and finish another day.");
+  if (["ally_down", "heal_ally"].includes(l.id)) r.push("Don't name the teammate: this plays for whoever is nearby.");
+  else if (!meta.named && words) r.push("No names, no weapons, and no \"he\" or \"she\".");
+  if (l.group >= 3) r.push("Skip this one if it doesn't suit your hero.");
+  return r.join(" ");
+}
+
+// Each take gets the next written line. Actors start at different places, so sets don't all sound alike.
+function lineAt(l) { if (!(l.id in meta.at)) meta.at[l.id] = Math.floor(Math.random() * l.read.length); return l.read[meta.at[l.id] % l.read.length]; }
+function nextRead(l) { lineAt(l); meta.at[l.id]++; saveMeta(); }
+function otherLine() { nextRead(cur()); drawRecord(); }
+
+function drawRecord() {
+  const l = cur(), have = kept(l.id), st = rec.state, full = isFull(l), must = mustDone();
+  // list
+  const box = $("list"), top = box.scrollTop, nodes = []; let g = 0;
+  for (const v of visible()) {
+    if (v.group !== g) { g = v.group; const h = document.createElement("h3"); h.textContent = GROUP_NAMES[g] + (g > 1 ? " (bonus)" : ""); nodes.push(h); }
+    const b = document.createElement("button"), a = document.createElement("span"), n = document.createElement("span");
+    a.textContent = v.title; n.className = "n"; n.textContent = kept(v.id).length + "/" + v.takes;
+    b.append(a, n); b.classList.toggle("full", isFull(v)); b.setAttribute("aria-current", v.id === l.id);
+    b.onclick = () => pick(v.id);
+    nodes.push(b);
+  }
+  if (!must && !meta.bonus) {
+    const b = document.createElement("button"); b.className = "link"; b.textContent = "Show the bonus sounds now";
+    b.onclick = () => { meta.bonus = true; saveMeta(); drawRecord(); }; nodes.push(b);
+  }
+  box.replaceChildren(...nodes); box.scrollTop = top;
+  // card
+  $("cTitle").textContent = l.title;
+  $("cWhen").textContent = "Plays when " + l.when.replace(/\.?$/, ".");
+  const line = lineAt(l);
+  $("cLabel").textContent = line.startsWith("(") && line.endsWith(")") ? "Make a sound like" : "Say something like";
+  $("cLine").textContent = line;
+  $("ideas").replaceChildren(...l.read.map((t, i) => {
+    const b = document.createElement("button"); b.textContent = t; b.disabled = st !== "idle";
+    b.setAttribute("aria-pressed", i === meta.at[l.id] % l.read.length);
+    b.onclick = () => { meta.at[l.id] = i; saveMeta(); drawRecord(); }; return b;
+  }));
+  $("other").disabled = st !== "idle";
+  $("cRules").textContent = rules(l);
+  $("cCount").textContent = full ? "All " + l.takes + " takes done" : "Take " + (have.length + 1) + " of " + l.takes;
+  $("timeMax").textContent = l.len.replace("under ", "");
+  const s = $("status"); s.className = st === "live" ? "live" : "";
+  s.textContent = !stream ? "Your microphone is off." :
+    st === "arming" ? "Ready..." : st === "live" ? "Go! It stops by itself when you go quiet." :
+    st === "review" ? "Keep this one?" : full ? "That's this sound finished." : nudge(l, have.length);
+  if (st === "idle" || st === "arming") bar(0, l);
+  const key = k => "<kbd>" + k + "</kbd>";
+  const last = !nextLine();
+  $("go").innerHTML = (!stream ? "Turn on microphone" : st === "review" ? "Keep" : st !== "idle" ? "Stop" :
+    full ? (last ? "Go to Send" : "Next sound") : "Record") + key("Space");
+  $("redo").hidden = $("again").hidden = st !== "review";
+  $("extra").hidden = !(stream && st === "idle" && full);
+  $("next").hidden = !(st === "idle" && !full && stream);
+  // takes
+  $("takes").replaceChildren(...have.map((t, i) => {
+    const li = document.createElement("li"), p = document.createElement("button"), d = document.createElement("button");
+    li.append("Take " + (i + 1) + ", " + t.secs.toFixed(1) + " s");
+    if (t.flags.length) { const w = document.createElement("span"); w.className = "warn"; w.textContent = t.flags.join(", "); li.append(w); }
+    p.textContent = "Play"; p.setAttribute("aria-label", "Play take " + (i + 1)); p.disabled = d.disabled = st === "arming" || st === "live";
+    p.onclick = () => play(toFloat(t.pcm), t.rate);
+    d.textContent = "Delete"; d.setAttribute("aria-label", "Delete take " + (i + 1)); d.onclick = () => removeTake(t);
+    li.append(p, d); return li;
+  }));
+  showSaved();
+}
+function bar(secs, l) { const b = $("timeBar"); b.style.transform = "scaleX(" + Math.min(1, secs / (l.max * 1.5)) + ")"; b.className = secs > l.max ? "over" : ""; }
+function pick(id) {
+  if (rec.state !== "idle") cancelTake();
+  stopPlay(); meta.line = id; saveMeta(); $("takeMsg").textContent = ""; drawRecord();
+}
+function nextLine() {                 // the next unfinished sound after this one, wrapping round
+  const v = visible(), i = v.findIndex(l => l.id === cur().id);
+  return [...v.slice(i + 1), ...v.slice(0, i)].find(l => !isFull(l));
+}
+function goNext() {
+  const v = visible(), i = v.findIndex(l => l.id === cur().id), full = isFull(cur());
+  const n = full ? nextLine() : v[i + 1] || nextLine();
+  n ? pick(n.id) : go("finish");
+}
+function setState(s) { rec.state = s; rec.since = performance.now(); drawRecord(); }
+
+function startTake() {
+  stopPlay(); $("takeMsg").textContent = "";
+  Object.assign(rec, {bufs:[], n:0, first:-1, last:-1, run:0, take:null});
+  setState("arming");
+  if (!keysDown.size) arm();          // else the keyup below does it, so a key's release is never recorded
+}
+const keysDown = new Set();
+function arm() {
+  clearTimeout(rec.timer);
+  rec.timer = setTimeout(() => { listeners.add(onTake); rec.timer = setTimeout(() => setState("live"), ARM_MS - PRE_MS); }, PRE_MS);
+}
+addEventListener("keydown", e => { if (["Space", "Enter", "KeyR"].includes(e.code)) keysDown.add(e.code); }, true);
+addEventListener("keyup", e => { keysDown.delete(e.code); if (rec.state === "arming" && !keysDown.size) { listeners.delete(onTake); rec.bufs = []; rec.n = 0; rec.first = rec.last = -1; rec.run = 0; arm(); } }, true);
+addEventListener("blur", () => { keysDown.clear(); if (rec.state !== "idle" && rec.state !== "review") cancelTake(); });
+// The voice in a take, in 10 ms steps, without any key or mouse click standing apart from it at either end.
+function voiceSpan(env, gate) {
+  const runs = [];
+  env.forEach((e, i) => { if (e <= gate) return; const r = runs[runs.length - 1]; if (r && i - r.b <= 12) { r.b = i; r.top = Math.max(r.top, e); } else runs.push({a:i, b:i, top:e}); });
+  const click = r => {
+    if (r.b - r.a >= 12) return false;                        // 120 ms or more is a sound someone made
+    const others = runs.filter(o => o !== r);
+    const gap = Math.min(...others.map(o => o.a > r.b ? o.a - r.b : r.a - o.b));
+    if (others.length && r.b - r.a < 6 && gap >= 25) return true;   // a tick a quarter second from anything else
+    return others.length ? others.some(o => o.b - o.a >= 12) && (r.top < Math.max(...others.map(o => o.top)) - 10 || r.a < 15 || r.b > env.length - 25) : r.b - r.a < 5;
+  };
+  while (runs.length && click(runs[0])) runs.shift();
+  while (runs.length && click(runs[runs.length - 1])) runs.pop();
+  return runs.length ? [runs[0].a, runs[runs.length - 1].b] : null;
+}
+function onTake(buf) {
+  const rate = ctx.sampleRate, thr = threshold();
+  let s = 0; for (const v of buf) s += v * v;
+  const loud = 10 * Math.log10(Math.max(s / buf.length, 1e-12)) > thr;
+  rec.bufs.push(buf); rec.n += buf.length;
+  rec.run = loud ? rec.run + 1 : 0;
+  if (rec.run >= 3) { if (rec.first < 0) rec.first = rec.n - 3 * buf.length; rec.last = rec.n; }   // 60 ms: longer than a click
+  if (rec.first >= 0) bar((rec.last - rec.first) / rate, cur());
+  if (rec.state !== "live") return;
+  if (rec.first >= 0 && (rec.n - rec.last) / rate > STOP_AFTER_S) endTake(false);
+  else if (rec.n / rate > HARD_CAP_S) endTake(false, true);
+}
+function endTake(byHand, capped) {
+  clearTimeout(rec.timer); listeners.delete(onTake);
+  const rate = ctx.sampleRate, l = cur();
+  let x = join(rec.bufs);
+  if (byHand) x = x.subarray(0, Math.max(0, x.length - Math.round(0.12 * rate)));   // the stop key's own click
+  const fail = m => { setState("idle"); say("takeMsg", "warn", m); };
+  if (rec.first < 0 || rec.first >= x.length) return fail("I didn't hear anything. Press Space, wait for \"Go!\", then speak.");
+  const env = envelope(x, rate), w = Math.round(rate / 100);
+  const gate = Math.max(threshold(), Math.max(...env) - 40);
+  const span = voiceSpan(env, gate);
+  if (!span) return fail("I only heard a click. Press Space, wait for \"Go!\", then speak.");
+  const [a, b] = span;
+  const secs = (b - a + 1) / 100;
+  let from = Math.max(0, a - 25), to = Math.min(env.length, b + 36);   // a little air each side, up to any click
+  for (let i = a - 1; i >= from; i--) if (env[i] > gate) { from = i + 3; break; }
+  for (let i = b + 1; i < to; i++) if (env[i] > gate) { to = i - 2; break; }
+  x = x.slice(Math.min(from, a) * w, Math.max(to, b + 1) * w);
+  const fade = Math.round(0.005 * rate);
+  for (let i = 0; i < fade && i < x.length; i++) { x[i] *= i / fade; x[x.length - 1 - i] *= i / fade; }
+  const flags = [], advice = [];
+  if (isClipped(x)) { flags.push("too loud"); advice.push("Too loud, it crackles. Move back a little and redo it."); }
+  if (activeRms(x, rate, -60) < 10 ** (-45 / 20)) { flags.push("quiet"); advice.push("Very quiet. Move a little closer and redo it."); }
+  if (capped) { flags.push("long"); advice.push("I never heard silence. Is something humming? Redo the room check if this keeps happening."); }
+  else if (secs > l.max + 0.3) { flags.push("long"); advice.push("A bit long at " + secs.toFixed(1) + " s. Try a snappier one."); }
+  rec.take = {x, rate, secs, flags};
+  setState("review"); bar(secs, l);
+  advice.length ? say("takeMsg", "warn", advice.join(" ")) : say("takeMsg", "good", "Sounds good.");
+  play(x, rate);
+}
+function cancelTake() { clearTimeout(rec.timer); listeners.delete(onTake); stopPlay(); rec.take = null; rec.state = "idle"; $("takeMsg").textContent = ""; if (page === "record") drawRecord(); }
+async function addTake(t) {
+  takes.push(t); takes.sort((a, b) => a.id - b.id); drawRecord();
+  try { await store("takes", "readwrite", s => s.put(t)); } catch (e) { saveFailed(); }
+}
+function keepTake() {
+  const t = rec.take, wasMust = mustDone();
+  stopPlay(); rec.take = null; rec.state = "idle"; $("takeMsg").textContent = "";
+  const id = Math.max(Date.now(), ...takes.map(k => k.id + 1));
+  addTake({id, line:cur().id, rate:t.rate, pcm:toInt16(t.x).buffer, secs:t.secs, flags:t.flags});
+  nextRead(cur()); drawRecord();
+  if (navigator.storage && navigator.storage.persist && takes.length === 1) navigator.storage.persist();
+  if (!wasMust && mustDone()) toast("The must-record sounds are all done. Bonus sounds are now in the list.", "Send now", () => go("finish"));
+}
+function removeTake(t) {
+  stopPlay(); takes = takes.filter(k => k !== t); drawRecord();
+  store("takes", "readwrite", s => s.delete(t.id)).catch(saveFailed);
+  toast("Take deleted.", "Undo", () => addTake(t));
+}
+async function mainAction() {
+  if (!stream) { await openMic(meta.mic); return; }
+  if (rec.state === "idle") return isFull(cur()) ? goNext() : startTake();
+  if (rec.state === "arming") return cancelTake();
+  if (rec.state === "live") return endTake(true);
+  if (performance.now() - rec.since > 500) keepTake();   // a late "stop" press must not keep it unheard
+}
+$("go").onclick = mainAction;
+$("redo").onclick = startTake;
+$("again").onclick = () => play(rec.take.x, rec.take.rate);
+$("other").onclick = otherLine;
+$("extra").onclick = startTake;
+$("next").onclick = goNext;
+document.addEventListener("click", e => { if (e.detail > 0 && e.target.closest("button")) document.activeElement.blur(); });
+document.addEventListener("keydown", e => {
+  if (page !== "record" || e.ctrlKey || e.metaKey || e.altKey) return;
+  const el = document.activeElement;
+  if (el && el !== document.body && el.matches("button,a,input,select,textarea") && (e.code === "Space" || e.code === "Enter")) return;
+  if (e.code === "Space") { e.preventDefault(); if (!e.repeat) mainAction(); }
+  else if (e.repeat) return;
+  else if (e.code === "Escape" && rec.state !== "idle") cancelTake();
+  else if (rec.state === "idle" && e.key.toLowerCase() === "l") otherLine();
+  else if (rec.state === "review" && e.key.toLowerCase() === "r") startTake();
+  else if (rec.state === "review" && e.key.toLowerCase() === "p") play(rec.take.x, rec.take.rate);
+});
+addEventListener("beforeunload", e => { if (rec.state === "review") e.preventDefault(); });
+
+/* ---------- finish ---------- */
+let urls = [];
+function clearZip() { urls.forEach(URL.revokeObjectURL); urls = []; $("zipOut").replaceChildren(); $("zipMsg").textContent = ""; }
+function drawFinish() {
+  clearZip();
+  const left = LINES.filter(l => l.group === 1 && !isFull(l)), lines = new Set(takes.map(t => t.line)).size;
+  $("finSum").textContent = takes.length ? "You have " + takes.length + " takes across " + lines + " sounds." + (left.length ? "" : " Every must-record sound is done. Thank you!") : "Nothing recorded yet.";
+  $("finMissing").hidden = !left.length;
+  $("finTable").replaceChildren(...left.map(l => { const r = document.createElement("tr"); r.insertCell().textContent = l.title; r.insertCell().textContent = kept(l.id).length + " of " + l.takes; return r; }));
+  $("zipBtn").disabled = !takes.length;
+}
+function aboutText() {
+  const one = s => String(s).replace(/\s+/g, " ").trim();
+  return ["Your name: " + one(meta.name), "How you want to be credited in the game: " + one(meta.credit),
+    "Your hero: " + one(meta.hero) + (meta.named ? " (a named character)" : ""),
+    "What you recorded with: the voice recorder page, " + one(meta.micLabel || "unknown microphone"),
+    "I agree that these recordings can be used in the game (write YES): " + (meta.ok ? "YES" : ""),
+    "Agreed on file made: " + new Date().toISOString().slice(0, 10),
+    "Anything I should know: " + one(meta.note)].join("\r\n\r\n") + "\r\n";
+}
+function wav(t) {
+  const n = t.pcm.byteLength, h = new DataView(new ArrayBuffer(44));
+  const s = (o, v) => [...v].forEach((c, i) => h.setUint8(o + i, c.charCodeAt(0)));
+  s(0, "RIFF"); h.setUint32(4, 36 + n, true); s(8, "WAVEfmt "); h.setUint32(16, 16, true); h.setUint16(20, 1, true); h.setUint16(22, 1, true);
+  h.setUint32(24, t.rate, true); h.setUint32(28, t.rate * 2, true); h.setUint16(32, 2, true); h.setUint16(34, 16, true); s(36, "data"); h.setUint32(40, n, true);
+  const out = new Uint8Array(44 + n); out.set(new Uint8Array(h.buffer)); out.set(new Uint8Array(t.pcm), 44); return out;
+}
+const CRC = Uint32Array.from({length:256}, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n; });
+function crc32(b) { let c = -1; for (const v of b) c = CRC[(c ^ v) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; }
+function zip(files) {                 // plain stored zip: sound barely compresses anyway
+  const now = new Date(), time = now.getHours() << 11 | now.getMinutes() << 5 | now.getSeconds() >> 1;
+  const date = now.getFullYear() - 1980 << 9 | now.getMonth() + 1 << 5 | now.getDate();
+  const parts = [], dir = []; let off = 0, dirLen = 0;
+  for (const f of files) {
+    const name = new TextEncoder().encode(f.name), crc = crc32(f.data), n = f.data.length;
+    const common = (h, o) => { h.setUint16(o, 20, true); h.setUint16(o + 2, 0x800, true); h.setUint16(o + 6, time, true); h.setUint16(o + 8, date, true); h.setUint32(o + 10, crc, true); h.setUint32(o + 14, n, true); h.setUint32(o + 18, n, true); h.setUint16(o + 22, name.length, true); };
+    const a = new DataView(new ArrayBuffer(30)); a.setUint32(0, 0x04034b50, true); common(a, 4);
+    const c = new DataView(new ArrayBuffer(46)); c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); common(c, 6); c.setUint32(42, off, true);
+    parts.push(a.buffer, name, f.data); dir.push(c.buffer, name);
+    off += 30 + name.length + n; dirLen += 46 + name.length;
+  }
+  const e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, dirLen, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...dir, e.buffer], {type:"application/zip"});
+}
+function kitFiles() {
+  const out = [];
+  for (const l of LINES) kept(l.id).forEach((t, i) => out.push({name: l.dir + "/" + l.id + "/" + l.id + "_" + String(i + 1).padStart(2, "0") + ".wav", data: wav(t)}));
+  return out;
+}
+function saveButton(blob, name, label) {
+  const u = URL.createObjectURL(blob), b = document.createElement("button"); urls.push(u);
+  b.textContent = label + " (" + (blob.size / 1e6).toFixed(1) + " MB)";
+  b.onclick = () => { const a = document.createElement("a"); a.href = u; a.download = name; a.click(); };
+  return b;
+}
+$("zipBtn").onclick = () => {
+  clearZip();
+  const m = missingForm();
+  if (m.length) {
+    say("zipMsg", "bad", "Before you send it, fill in " + m.join(", ") + ". ");
+    const b = document.createElement("button"); b.className = "link"; b.textContent = "Go to About you"; b.onclick = () => go("about"); $("zipMsg").append(b);
+    return;
+  }
+  const about = {name:"ABOUT ME.txt", data:new TextEncoder().encode(aboutText())}, files = kitFiles();
+  const base = "Voice kit - " + (meta.hero.replace(/[^\p{L}\p{N} _-]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, 40) || "hero") + " - " + new Date().toISOString().slice(0, 10);
+  const whole = zip([about, ...files]), row = document.createElement("div"); row.className = "row";
+  const first = saveButton(whole, base + ".zip", "Download again"); row.append(first); $("zipOut").append(row);
+  first.click();
+  if (whole.size <= PART_BYTES) return say("zipMsg", "good", "Your zip is in your Downloads folder. Send it over Discord.");
+  say("zipMsg", "good", "Your zip is in your Downloads folder. It is too big for a free Discord account, so share it from Google Drive or similar, or send these smaller parts instead:");
+  const groups = [[]]; let size = 0;
+  for (const f of files) { const n = f.data.length + 250; if (size + n > PART_BYTES - 5000 && size) { groups.push([]); size = 0; } groups[groups.length - 1].push(f); size += n; }
+  const parts = document.createElement("div"); parts.className = "row"; parts.style.marginTop = ".7rem";
+  groups.forEach((g, i) => parts.append(saveButton(zip([about, ...g]), base + " - part " + (i + 1) + " of " + groups.length + ".zip", "Part " + (i + 1) + " of " + groups.length)));
+  $("zipOut").append(parts);
+};
+$("reset").onclick = async () => {
+  const n = takes.length;
+  if (!confirm((n ? "This deletes " + (n === 1 ? "your 1 take" : "all " + n + " of your takes") + ", your details and the microphone checks from this computer. It can't be undone.\n\nIf you want to keep the takes, press Cancel and make your zip on the Send page first." : "This clears your details and the microphone checks.") + "\n\nStart over?")) return;
+  if (rec.state !== "idle") cancelTake();
+  try { await store("takes", "readwrite", s => s.clear()); await store("meta", "readwrite", s => s.clear()); }
+  catch (e) { if (idb) return toast("That didn't work, and nothing was reset. Reload the page and try again."); }
+  location.reload();
+};
+
+/* ---------- start ---------- */
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => go(b.dataset.go));
+(function frame() {
+  const db = db20(level), pct = Math.max(0, Math.min(1, (db + 60) / 60));
+  document.querySelectorAll(".lvl").forEach(e => { e.style.transform = "scaleX(" + pct + ")"; e.classList.toggle("hot", level > 0.95); });
+  if (page === "mic" && stream && !drawMic.testing) {
+    const silent = performance.now() - openedAt > 3000 && heard < 0.0005, blue = /hands-?free|bluetooth|airpods|buds/i.test(meta.micLabel);
+    const text = silent ? "No sound at all from this one. Is it muted, or is another microphone the right one?" : blue ? "This looks like a wireless headset. Those sound like a phone call when recording, so use a wired or built-in microphone if you have one." : "";
+    if ($("micMsg").textContent !== text) say("micMsg", "warn", text);
+  }
+  requestAnimationFrame(frame);
+})();
+(async () => {
+  try {
+    idb = await openDb();
+    Object.assign(meta, await store("meta", "readonly", s => s.get("meta")) || {});
+    takes = await store("takes", "readonly", s => s.getAll());
+  } catch (e) { saveFailed(); }
+  const hero = new URLSearchParams(location.search).get("hero");   // index.html?hero=Sir%20Loin
+  if (hero && !meta.hero) { meta.hero = hero.slice(0, 80); meta.named = true; }
+  if (!byId[meta.line]) meta.line = LINES[0].id;
+  fillForm();
+  if (idb) showSaved();
+  go(takes.length ? "record" : "about");
+})();
+</script>
+</body>
+</html>
