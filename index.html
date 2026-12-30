@@ -115,9 +115,9 @@ table{border-collapse:collapse;width:100%}td{padding:.25rem .5rem .25rem 0;borde
   <div class="box">
     <h2>Pick your microphone</h2>
     <p>Use the best one you own. Your browser will ask for permission: choose Allow.</p>
+    <label id="micPick" hidden><span>Microphone</span><select id="micSel"></select></label>
     <button class="main" id="micOn">Turn on my microphone</button>
     <div id="micLive" hidden>
-      <label><span>Microphone</span><select id="micSel"></select></label>
       <div class="meter"><i class="lvl"></i></div>
       <small>Talk normally. The bar should move.</small>
     </div>
@@ -193,6 +193,7 @@ table{border-collapse:collapse;width:100%}td{padding:.25rem .5rem .25rem 0;borde
 <script>
 "use strict";
 const LINES = /*LINES*/[
+{"id": "called", "group": 1, "dir": "1 - Must record", "title": "Being called", "when": "the player clicks on your hero, like \"hey, you!\"", "takes": 5, "max": 1.0, "len": "under 1 s", "say": "\"Hmm?\", \"Yes?\", \"Hey.\", \"What is it?\"", "read": ["Hmm?", "Yes?", "Hey.", "What is it?", "You called?", "I'm here.", "Need something?", "Listening.", "What now?", "Mm-hm?", "Go on.", "Over here.", "That's me.", "Huh?", "(a short, curious hum)", "Speak up.", "Aye?", "At your side."]},
 {"id": "combat_start", "group": 1, "dir": "1 - Must record", "title": "A fight begins", "when": "a fight begins", "takes": 5, "max": 2.0, "len": "under 2 s", "say": "\"Here they come!\", \"Weapons up!\", \"Let's do this.\"", "read": ["Here they come!", "Stay close to me!", "Weapons up!", "We've got company!", "Everyone, get ready!", "Hold your ground!", "Then we fight.", "Let's get this over with.", "Watch each other's backs!", "On your feet, all of you!", "So it begins.", "I knew it was too quiet.", "Spread out!", "Ready yourselves!", "No turning back now!", "They've seen us!", "Stand together!", "Look alive!", "Here we go again.", "Steady... steady... now!"]},
 {"id": "victory", "group": 1, "dir": "1 - Must record", "title": "Victory", "when": "the fight is won", "takes": 5, "max": 2.5, "len": "under 2.5 s", "say": "\"We did it!\", \"Is that all?\", \"Ha! Too easy.\"", "read": ["That's the last of them.", "We're still standing.", "Is everyone all right?", "It's over. Catch your breath.", "We did it!", "They won't be back.", "That was too close.", "Well fought, all of you.", "And that is that.", "Is that everyone?", "We live another day.", "I need to sit down.", "Nothing to it.", "Check them for coin.", "They fought hard. We fought harder.", "Let's not do that again.", "Quiet at last.", "Victory is ours!"]},
 {"id": "kill", "group": 1, "dir": "1 - Must record", "title": "Enemy defeated", "when": "your hero defeats an enemy", "takes": 5, "max": 2.0, "len": "under 2 s", "say": "\"Stay down.\", \"Next!\", \"That's one.\"", "read": ["Stay down.", "That's one.", "Next!", "One less to worry about.", "You should have run.", "It's done.", "You brought this on yourself.", "Who else?", "Down you go.", "And stay there.", "Rest now.", "That's settled.", "Another one down!", "Finished.", "You had your chance.", "No more from you.", "So much for that one."]},
@@ -426,10 +427,12 @@ async function openMic(deviceId) {
     return true;
   } catch (e) {
     closeMic();
+    if (["AbortError", "NotReadableError"].includes(e.name)) await listMics().catch(() => {});   // it won't start: let them pick another
     micProblem({
       NotAllowedError: "The browser blocked the microphone. Click the icon beside the web address, allow the microphone, then try again. On a Mac, also check System Settings, Privacy & Security, Microphone.",
       NotFoundError: "No microphone found. Plug one in and try again.",
-      NotReadableError: "Another app is using the microphone. Close Discord, Zoom or Teams and try again.",
+      NotReadableError: "This microphone won't start. Another app may be using it: close Discord, Zoom or Teams, or pick another microphone above.",
+      AbortError: "This microphone won't start. Pick another one above. If none of them work, close every browser window, open the page again, and check the microphone works in your computer's sound settings.",
       Unsupported: "This browser can't record here. Open the link in an up-to-date Chrome, Edge or Firefox."
     }[e.name] || "The microphone didn't start (" + e.name + "). Reload the page and try again.");
     return false;
@@ -450,7 +453,7 @@ async function listMics() {
   $("micSel").replaceChildren(...all.map((d, i) => new Option(d.label || "Microphone " + (i + 1), d.deviceId, false, d.deviceId === meta.mic)));
 }
 if (navigator.mediaDevices) navigator.mediaDevices.addEventListener("devicechange", () => { if (stream) listMics(); });
-$("micOn").onclick = () => openMic(meta.mic);
+$("micOn").onclick = () => openMic($("micSel").value || meta.mic);
 $("micSel").onchange = e => openMic(e.target.value);
 
 function onAudio(buf) {
@@ -478,6 +481,7 @@ function join(list) {
 }
 function drawMic() {
   const on = !!stream;
+  $("micPick").hidden = !$("micSel").options.length;
   $("micOn").hidden = on; $("micLive").hidden = !on;
   document.querySelectorAll(".need-mic").forEach(b => b.classList.toggle("off", !on));
   const testing = drawMic.testing;
